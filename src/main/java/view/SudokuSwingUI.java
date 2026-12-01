@@ -1,9 +1,9 @@
 package view;
 
-import factory.PuzzleFactory;
+import controller.GameController;
+import events.*;
+import factory.Difficulty;
 import model.Board;
-import rules.SudokuValidator;
-import solver.SolverStrategy;
 
 import javax.swing.*;
 import javax.swing.border.MatteBorder;
@@ -14,28 +14,26 @@ import javax.swing.text.DocumentFilter;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 
-public class SudokuSwingUI extends JFrame {
+public class SudokuSwingUI extends JFrame implements GameView, GameListener {
     private static final int SIZE = 9;
 
-    private final PuzzleFactory puzzleFactory;
-    private final SudokuValidator validator;
-    private final SolverStrategy solver;
+    private final GameController controller;
+
 
     private final JTextField[][] cells = new JTextField[SIZE][SIZE];
     private final JLabel statusLabel = new JLabel("Enter numbers to play.");
+    private final JComboBox<Difficulty> difficultyBox = new JComboBox<>(Difficulty.values());
 
     private Board board;
     private boolean[][] givenCells;
     private boolean rendering;
 
     public SudokuSwingUI(
-            PuzzleFactory puzzleFactory,
-            SudokuValidator validator,
-            SolverStrategy solver
+            GameController controller
     ) {
-        this.puzzleFactory = puzzleFactory;
-        this.validator = validator;
-        this.solver = solver;
+        this.controller = controller;
+
+        controller.addListener(this);
 
         setTitle("ROC Sudoku");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -79,6 +77,7 @@ public class SudokuSwingUI extends JFrame {
                 cell.getDocument().addDocumentListener(
                         new javax.swing.event.DocumentListener() {
                             private void updateValue() {
+
                                 if (rendering || givenCells == null
                                         || givenCells[r][c]) {
                                     return;
@@ -86,11 +85,22 @@ public class SudokuSwingUI extends JFrame {
 
                                 String text = cell.getText();
 
-                                int value = text.isEmpty()
-                                        ? Board.EMPTY
-                                        : Integer.parseInt(text);
+                                if (text.isEmpty()) {
 
-                                board.setValue(r, c, value);
+                                    controller.clearCell(
+                                            r,
+                                            c
+                                    );
+                                }
+                                else {
+
+                                    controller.setCellValue(
+                                            r,
+                                            c,
+                                            Integer.parseInt(text)
+                                    );
+                                }
+
                                 statusLabel.setText("Board updated.");
                             }
 
@@ -131,14 +141,27 @@ public class SudokuSwingUI extends JFrame {
         JButton newGameButton = new JButton("New Game");
         JButton checkButton = new JButton("Check Board");
         JButton solveButton = new JButton("Solve");
+        JButton hintButton = new JButton("Hint");
+        JButton undoButton = new JButton("Undo");
+        JButton redoButton = new JButton("Redo");
+
 
         newGameButton.addActionListener(this::handleNewGame);
         checkButton.addActionListener(this::handleCheck);
         solveButton.addActionListener(this::handleSolve);
+        hintButton.addActionListener(this::handleHint);
+        undoButton.addActionListener(this::handleUndo);
+        redoButton.addActionListener(this::handleRedo);
 
+        buttons.add(new JLabel("Difficulty:"));
+
+        buttons.add(difficultyBox);
         buttons.add(newGameButton);
         buttons.add(checkButton);
+        buttons.add(hintButton);
         buttons.add(solveButton);
+        buttons.add(undoButton);
+        buttons.add(redoButton);
 
         statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
 
@@ -150,7 +173,8 @@ public class SudokuSwingUI extends JFrame {
     }
 
     private void startNewGame() {
-        board = puzzleFactory.createPuzzle();
+        controller.newGame();
+        board = controller.getBoard();
         int[][] initialValues = board.getValues();
 
         givenCells = new boolean[SIZE][SIZE];
@@ -162,7 +186,7 @@ public class SudokuSwingUI extends JFrame {
         }
 
         renderBoard();
-        statusLabel.setText("New puzzle ready.");
+        showMessage("New puzzle ready.");
     }
 
     private void renderBoard() {
@@ -198,26 +222,104 @@ public class SudokuSwingUI extends JFrame {
         }
     }
 
-    private void handleNewGame(ActionEvent event) {
+    private void handleNewGame(
+            ActionEvent event
+    ) {
+
+        controller.setDifficulty(
+
+                (Difficulty)
+                        difficultyBox.getSelectedItem()
+        );
+
         startNewGame();
     }
-
     private void handleCheck(ActionEvent event) {
-        if (!validator.isValidBoard(board)) {
-            statusLabel.setText("Conflicts found. Check your numbers.");
-        } else if (!board.isFull()) {
-            statusLabel.setText("No conflicts so far. Keep going!");
+        if (!controller.isBoardValid()) {
+            showMessage("Conflicts found. Check your numbers.");
+        } else if (!controller.isSolved()) {
+            showMessage("No conflicts so far. Keep going!");
         } else {
-            statusLabel.setText("Congratulations! Sudoku solved!");
+            showMessage("Congratulations! Sudoku solved!");
         }
     }
 
     private void handleSolve(ActionEvent event) {
-        if (solver.solve(board)) {
-            renderBoard();
-            statusLabel.setText("Puzzle solved!");
+        if (controller.solvePuzzle()) {
+            showMessage("Puzzle solved!");
         } else {
-            statusLabel.setText("This puzzle could not be solved.");
+            showMessage("This puzzle could not be solved.");
+        }
+    }
+
+    private void handleHint(ActionEvent event) {
+
+        controller.getHint().ifPresentOrElse(
+                hint -> {
+
+                    controller.setCellValue(
+                            hint.position().row(),
+                            hint.position().col(),
+                            hint.value()
+                    );
+
+                    showMessage(
+                            "Hint applied."
+                    );
+                },
+
+                () -> showMessage(
+                        "No hint available."
+                )
+        );
+    }
+
+    private void handleUndo(ActionEvent event) {
+
+        if (controller.undo()) {
+
+            showMessage(
+                    "Move undone."
+            );
+        }
+        else {
+
+            showMessage(
+                    "Nothing to undo."
+            );
+        }
+    }
+
+    private void handleRedo(ActionEvent event) {
+
+        if (controller.redo()) {
+
+            showMessage(
+                    "Move redone."
+            );
+        }
+        else {
+
+            showMessage(
+                    "Nothing to redo."
+            );
+        }
+    }
+
+    @Override
+    public void onEvent(GameEvent event) {
+
+        if (event instanceof CellChangedEvent
+                || event instanceof BoardChangedEvent) {
+            // Attempt to mutate in notification so wanted invoke later
+            SwingUtilities.invokeLater(this::refresh);
+        }
+
+        if (event instanceof PuzzleSolvedEvent) {
+
+            SwingUtilities.invokeLater(
+                    () -> showMessage("Puzzle solved!")
+            );
         }
     }
 
@@ -254,5 +356,20 @@ public class SudokuSwingUI extends JFrame {
                 bypass.replace(offset, length, replacement, attributes);
             }
         }
+    }
+
+    @Override
+    public void display() {
+        setVisible(true);
+    }
+
+    @Override
+    public void refresh() {
+        renderBoard();
+    }
+
+    @Override
+    public void showMessage(String message) {
+        statusLabel.setText(message);
     }
 }
