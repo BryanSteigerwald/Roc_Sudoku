@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="command.GameControllerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T06:56:10.119Z" hostname="BRYAN" time="0.004">
+  <properties/>
+  <testcase name="testRedoWhenEmpty()" classname="command.GameControllerTest" time="0.003"/>
+  <testcase name="testUndoWhenEmpty()" classname="command.GameControllerTest" time="0.0"/>
+  <testcase name="testUndoRedoSequence()" classname="command.GameControllerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

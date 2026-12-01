@@ -2,8 +2,16 @@ package view;
 
 import factory.PuzzleFactory;
 import model.Board;
+import model.Conflict;
+import java.util.List;
 import rules.SudokuValidator;
 import solver.SolverStrategy;
+import command.Command;
+import command.PlaceNumberCommand;
+import command.ClearCellCommand;
+import command.GameController;
+import events.EventPublisher;
+import events.GameListener;
 
 import javax.swing.*;
 import javax.swing.border.MatteBorder;
@@ -14,12 +22,12 @@ import javax.swing.text.DocumentFilter;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 
-public class SudokuSwingUI extends JFrame {
+public class SudokuSwingUI extends JFrame implements GameListener {
     private static final int SIZE = 9;
 
-    private final PuzzleFactory puzzleFactory;
-    private final SudokuValidator validator;
-    private final SolverStrategy solver;
+    private PuzzleFactory puzzleFactory;
+    private SudokuValidator validator;
+    private SolverStrategy solver;
 
     private final JTextField[][] cells = new JTextField[SIZE][SIZE];
     private final JLabel statusLabel = new JLabel("Enter numbers to play.");
@@ -27,6 +35,9 @@ public class SudokuSwingUI extends JFrame {
     private Board board;
     private boolean[][] givenCells;
     private boolean rendering;
+
+    private EventPublisher eventPublisher;
+    private GameController gameController;
 
     public SudokuSwingUI(
             PuzzleFactory puzzleFactory,
@@ -49,6 +60,11 @@ public class SudokuSwingUI extends JFrame {
         setResizable(false);
         pack();
         setLocationRelativeTo(null);
+
+        // initialise command/observer support
+        eventPublisher = new EventPublisher();
+        gameController = new GameController(eventPublisher);
+        eventPublisher.addListener(this);
     }
 
     private JPanel createBoardPanel() {
@@ -150,6 +166,11 @@ public class SudokuSwingUI extends JFrame {
     }
 
     private void startNewGame() {
+        // reset command history for a fresh game
+        gameController = new GameController(eventPublisher);
+        eventPublisher = new EventPublisher();
+        eventPublisher.addListener(this);
+
         board = puzzleFactory.createPuzzle();
         int[][] initialValues = board.getValues();
 
@@ -219,6 +240,21 @@ public class SudokuSwingUI extends JFrame {
         } else {
             statusLabel.setText("This puzzle could not be solved.");
         }
+    }
+
+    @Override
+    public void onCellChanged(int row, int col, int newValue) {
+        // stub – UI update handled elsewhere
+    }
+
+    @Override
+    public void onConflictFound(List<Conflict> conflicts) {
+        // stub – could highlight cells
+    }
+
+    @Override
+    public void onPuzzleSolved() {
+        statusLabel.setText("Puzzle solved!");
     }
 
     private static class SudokuInputFilter extends DocumentFilter {

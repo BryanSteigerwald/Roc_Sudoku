@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="model.BoardTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-17T22:58:25.580Z" hostname="BRYAN" time="0.006">
+<testsuite name="model.BoardTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T06:56:10.234Z" hostname="BRYAN" time="0.005">
   <properties/>
-  <testcase name="testSetAndGetValue()" classname="model.BoardTest" time="0.001"/>
+  <testcase name="testSetAndGetValue()" classname="model.BoardTest" time="0.0"/>
   <testcase name="testDefaultBoardIsEmpty()" classname="model.BoardTest" time="0.0"/>
   <testcase name="testInvalidRowCountThrowsException()" classname="model.BoardTest" time="0.0"/>
   <testcase name="testGetValuesReturnsDefensiveCopy()" classname="model.BoardTest" time="0.001"/>
   <testcase name="testInvalidCoordinatesThrowException()" classname="model.BoardTest" time="0.001"/>
   <testcase name="testBoardIsFull()" classname="model.BoardTest" time="0.0"/>
-  <testcase name="testInvalidCellValueThrowsException()" classname="model.BoardTest" time="0.001"/>
+  <testcase name="testInvalidCellValueThrowsException()" classname="model.BoardTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
