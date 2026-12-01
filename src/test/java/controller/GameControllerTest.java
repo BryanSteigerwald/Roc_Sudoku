@@ -3,7 +3,6 @@ package controller;
 import org.junit.jupiter.api.Test;
 
 
-import controller.GameController;
 import events.EventPublisher;
 import factory.RandomCluePlacementStrategy;
 import factory.PuzzleGenerator;

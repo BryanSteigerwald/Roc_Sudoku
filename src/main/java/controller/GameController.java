@@ -1,7 +1,6 @@
 package controller;
 
 import events.*;
-import factory.PuzzleFactory;
 import factory.Difficulty;
 import factory.PuzzleGenerator;
 import model.Board;

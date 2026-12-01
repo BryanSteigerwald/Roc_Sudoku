@@ -2,8 +2,6 @@ package app;
 
 import controller.GameController;
 import events.EventPublisher;
-import factory.EasyPuzzleFactory;
-import factory.PuzzleFactory;
 import factory.PuzzleGenerator;
 import factory.RandomCluePlacementStrategy;
 import rules.*;
